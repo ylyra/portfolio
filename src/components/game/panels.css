@@ -1,0 +1,222 @@
+.panel {
+  --background: var(--paper);
+  --foreground: var(--ink);
+  --primary: #008650;
+  --muted-foreground: #474865;
+  --muted: #e4e7f1;
+  --border: #c5bec0;
+  --edge: 3px;
+  margin: auto;
+  width: min(35rem, 92vw);
+  max-height: 90dvh;
+  border: 0;
+  padding: 0;
+  background: transparent;
+  color: var(--ink);
+  overflow: visible;
+  user-select: text;
+}
+.panel::backdrop {
+  background: rgb(13 11 48 / 55%);
+  backdrop-filter: blur(4px);
+}
+.window {
+  background: var(--paper);
+  max-height: inherit;
+  display: flex;
+  flex-direction: column;
+  border-radius: 14px;
+  border: 4px solid var(--ink);
+  box-shadow:
+    inset 0 -5px #d3c8ba,
+    0 6px var(--ink),
+    0 12px #17143855;
+  overflow: hidden;
+  animation: appear 0.17s ease-out;
+}
+@keyframes appear {
+  from {
+    transform: translateY(12px);
+    opacity: 0;
+  }
+}
+.window > header {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  background: var(--gold);
+  padding: 0.8rem 1.25rem;
+  border-bottom: 3px solid var(--ink);
+  box-shadow:
+    inset 0 4px #fff699,
+    inset 0 -5px #ffac21;
+}
+.window h2 {
+  font-size: clamp(2rem, 7vw, 2.75rem);
+}
+.window :where(header) .pixel-button {
+  margin-left: auto;
+  font-size: 1.5rem;
+}
+.thumbnail {
+  width: 2.6rem;
+  height: 2.6rem;
+  flex-shrink: 0;
+  background: var(--sprite) center / contain no-repeat;
+  image-rendering: pixelated;
+}
+.panel-content {
+  padding: 1.4rem;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  font-family: var(--font-sans), sans-serif;
+  line-height: 1.45;
+}
+.panel-content > .bio,
+.link-list {
+  display: grid;
+  gap: 1rem;
+}
+.bio h3,
+.instructions h3,
+.link-list h3 {
+  font:
+    1.85rem / 1 var(--font-arcade),
+    monospace;
+}
+.bio .pixel-button {
+  justify-self: start;
+  background: var(--gold);
+  box-shadow:
+    inset 0 -4px #efa129,
+    0 3px var(--ink);
+  font-family: var(--font-arcade), monospace;
+  font-size: 1.6rem;
+  height: 1.9em;
+  margin: 0.4rem 0;
+}
+.panel-content a,
+.shortcuts button,
+.menu-actions button {
+  display: flex;
+  align-items: center;
+  text-align: left;
+  gap: 0.75rem;
+  padding: 0.9rem 0;
+}
+.link-list a {
+  font:
+    1.7rem / 1.1 var(--font-arcade),
+    monospace;
+  border-top: 2px dashed var(--border);
+}
+.link-list a:first-child {
+  border: none;
+  padding-top: 0;
+}
+.link-list a:last-child {
+  padding-bottom: 0;
+}
+.panel-content a svg:last-child,
+.shortcuts svg {
+  margin-left: auto;
+}
+.link-list p {
+  font:
+    1rem / 1.45 var(--font-sans),
+    sans-serif;
+}
+.link-list h3 {
+  margin-bottom: 0.4rem;
+}
+.link-list a:hover h3,
+.link-list a:hover,
+.menu-actions button:hover {
+  color: #155998;
+}
+.shortcuts {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.64rem;
+}
+.shortcuts button {
+  font:
+    1.5rem / 1 var(--font-arcade),
+    monospace;
+  padding: 0.7rem;
+  background: #fffef6;
+  border: 2px solid var(--ink);
+  box-shadow: 0 2px var(--ink);
+  border-radius: 7px;
+}
+.instructions {
+  margin: 1.6rem 0 1rem;
+}
+.instructions p {
+  margin-top: 0.6rem;
+}
+.menu-actions {
+  display: flex;
+  justify-content: space-between;
+  border-top: 2px dashed var(--border);
+}
+.menu-actions button {
+  font:
+    1.47rem / 1 var(--font-arcade),
+    monospace;
+  padding-bottom: 0;
+  gap: 0.35rem;
+}
+.panel-content > .bg-background {
+  padding: 0;
+}
+.panel-content > .bg-background > :first-child {
+  padding-top: 0;
+}
+.panel-content .prose {
+  font: inherit;
+  font-size: 0.95rem;
+}
+.panel-content .font-mono {
+  font-family: var(--font-sans), sans-serif;
+}
+.panel-content .prose p {
+  margin: 0;
+}
+.panel-content .text-xs {
+  font-size: 0.86rem;
+}
+.panel-content button:focus-visible,
+.panel-content a:focus-visible {
+  outline: 3px solid #3765db;
+  box-shadow: none;
+}
+@media (max-width: 530px) {
+  .panel-content {
+    padding: 1.1rem;
+  }
+  .window > header {
+    padding: 0.65rem 0.85rem;
+  }
+  .shortcuts {
+    grid-template-columns: 1fr;
+  }
+  .shortcuts button {
+    padding: 0.45rem 0.65rem;
+  }
+  .thumbnail {
+    width: 2rem;
+    height: 2rem;
+  }
+  .panel .menu-actions button {
+    font-size: 1.32rem;
+  }
+  .panel-content .text-sm {
+    font-size: 0.78rem;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .window {
+    animation: none;
+  }
+}

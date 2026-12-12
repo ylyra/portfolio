@@ -1,10 +1,9 @@
-import { AppleHelloEnglishEffect } from "@/components/ui/shadcn-io/apple-hello-effect";
-import { Particles } from "@/components/ui/shadcn-io/particles";
-import {
-  WorkExperience,
-  type ExperienceItemType,
-} from "@/components/work-experience";
 import { headers } from "next/headers";
+import { PortfolioGame } from "@/components/game/portfolio-game";
+import {
+  type ExperienceItemType,
+  WorkExperience,
+} from "@/components/work-experience";
 
 const WORK_EXPERIENCE: ExperienceItemType[] = [
   {
@@ -20,7 +19,7 @@ const WORK_EXPERIENCE: ExperienceItemType[] = [
         employmentType: "Part-time",
         icon: "code",
         description:
-          "- Develop and maintain the Checktudo systems with Next.js, Tailwind CSS, and TypeScript.",
+          "I build and maintain the frontend of Checktudo’s web apps with Next.js, Tailwind CSS, and TypeScript.",
         skills: [
           "Next.js",
           "Tailwind CSS",
@@ -47,7 +46,7 @@ const WORK_EXPERIENCE: ExperienceItemType[] = [
         employmentType: "Full-time",
         icon: "code",
         description:
-          "- Develop and maintain the Dashboard used by the Foozi team and clients.",
+          "I build and maintain the dashboard that Foozi’s team and clients use.",
         skills: [
           "React",
           "TypeScript",
@@ -85,7 +84,7 @@ const WORK_EXPERIENCE: ExperienceItemType[] = [
         employmentType: "Full-time",
         icon: "code",
         description:
-          "- Develop and maintain the Growth Venture systems with React, TypeScript, Tailwind CSS, and Next.js.",
+          "I built and maintained web apps with React, TypeScript, Tailwind CSS, and Next.js.",
         skills: [
           "React",
           "TypeScript",
@@ -114,7 +113,7 @@ const WORK_EXPERIENCE: ExperienceItemType[] = [
         employmentType: "Full-time",
         icon: "code",
         description:
-          "- Develop and maintain the Growth Venture systems with React, TypeScript, Tailwind CSS, and Next.js.",
+          "I built and maintained web apps with React, TypeScript, Tailwind CSS, and Next.js.",
         skills: [
           "React",
           "TypeScript",
@@ -147,7 +146,7 @@ const WORK_EXPERIENCE: ExperienceItemType[] = [
         employmentType: "Full-time",
         icon: "code",
         description:
-          "- Develop and maintain the Coopers Digital Production client's websites with WordPress, PHP, and MySQL.",
+          "I built websites for agency clients using WordPress, PHP, and MySQL.",
         skills: [
           "React",
           "TypeScript",
@@ -182,40 +181,8 @@ export default async function Page() {
     linkedins[lang as keyof typeof linkedins] || linkedins.default;
 
   return (
-    <>
-      <Particles
-        className="-z-1 absolute inset-0"
-        color="#ffffff"
-        ease={80}
-        quantity={260}
-        refresh
-      />
-      <main className="flex min-h-dvh flex-col items-center justify-center p-4">
-        <AppleHelloEnglishEffect className="mb-3 h-16" speed={1.1} />
-
-        <p className="mb-8 text-sm">
-          Contact me on{" "}
-          <a
-            className="inline-flex items-center gap-1 text-white/60 underline-offset-3 transition-colors duration-200 ease-linear hover:text-primary hover:underline"
-            href={linkedin}
-            rel="noopener noreferrer"
-            target="_blank"
-          >
-            LinkedIn
-          </a>
-        </p>
-
-        <section className="w-full max-w-lg">
-          <h2 className="mb-1 text-center font-bold text-muted-foreground text-xl">
-            Work Experience
-          </h2>
-
-          <WorkExperience
-            className="w-full rounded-lg border"
-            experiences={WORK_EXPERIENCE}
-          />
-        </section>
-      </main>
-    </>
+    <PortfolioGame linkedin={linkedin}>
+      <WorkExperience experiences={WORK_EXPERIENCE} />
+    </PortfolioGame>
   );
 }

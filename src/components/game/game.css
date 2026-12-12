@@ -1,0 +1,930 @@
+.game {
+  --ink: #191839;
+  --paper: #fff9e7;
+  --gold: #ffda3b;
+  --ground: 18dvh;
+  --edge: clamp(2px, 0.32dvh, 4px);
+  --key: clamp(1.65rem, 3.7dvh, 2.6rem);
+  overflow: clip;
+  position: relative;
+  isolation: isolate;
+  height: 100dvh;
+  background: #13a6f6;
+  color: var(--ink);
+  font-family: var(--font-arcade), monospace;
+  line-height: 1;
+  letter-spacing: 0;
+  user-select: none;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.game button,
+.game a {
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.game :focus-visible {
+  outline: 3px solid #fff;
+  box-shadow: 0 0 0 6px #163c99;
+  outline-offset: 0;
+}
+
+.game svg {
+  width: 1em;
+  height: 1em;
+  stroke-width: 2.6;
+  flex-shrink: 0;
+}
+.game kbd {
+  font: inherit;
+}
+
+.hud {
+  position: absolute;
+  z-index: 3;
+  inset: clamp(1.25rem, 4dvh, 3rem) 3.2vw auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  pointer-events: none;
+  font-size: clamp(1.45rem, 3.6dvh, 2.4rem);
+}
+.hud button {
+  pointer-events: auto;
+}
+.score,
+.options,
+.pixel-button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4em;
+}
+
+.score {
+  color: white;
+  font-size: 1.19em;
+  line-height: 1;
+  filter: drop-shadow(0 3px 0 #0346a666);
+  paint-order: stroke fill;
+  -webkit-text-stroke: 0.135em var(--ink);
+}
+.hearts {
+  background: url(/game/heart.png) center / auto 100% space;
+  image-rendering: pixelated;
+  width: 3.02em;
+  height: 0.81em;
+  margin-right: 0.45em;
+}
+.coin {
+  display: block;
+  background: url(/game/coin.png) center / contain no-repeat;
+  image-rendering: pixelated;
+}
+.score .coin {
+  width: 0.74em;
+  height: 0.88em;
+}
+.options {
+  gap: 0.52em;
+}
+.pixel-button {
+  height: 1.65em;
+  padding: 0 0.55em 0.08em;
+  background: var(--paper);
+  border: var(--edge) solid var(--ink);
+  box-shadow:
+    inset 0 -0.14em 0 #ded7bf,
+    0 0.11em var(--ink);
+  border-radius: 0.3em;
+  gap: 0.28em;
+  transition: transform 0.12s;
+}
+.pixel-button svg {
+  width: 0.78em;
+  height: 0.78em;
+}
+.options .sound,
+.panel header .pixel-button {
+  padding-inline: 0;
+  width: 1.65em;
+}
+.pixel-button:hover,
+.shortcuts button:hover {
+  background: #ffec8c;
+  transform: translateY(-2px);
+}
+.pixel-button:active {
+  transform: translateY(3px);
+  box-shadow: inset 0 -0.1em 0 #e6c975;
+}
+
+/* Title screen */
+.title {
+  position: absolute;
+  z-index: 2;
+  width: min(48vw, 87dvh);
+  top: 14.4dvh;
+  left: 50%;
+  transform: translateX(-50%);
+  pointer-events: none;
+  image-rendering: pixelated;
+}
+.title h1 {
+  width: 100%;
+  aspect-ratio: 230 / 42;
+  background: url(/game/yan-lyra.png) center / 100% 100% no-repeat;
+  filter: drop-shadow(0 0.55dvh 0 #006ac786);
+}
+.title p,
+.pointer,
+.controls,
+.reward {
+  color: white;
+  paint-order: stroke fill;
+  -webkit-text-stroke: 0.115em var(--ink);
+  text-shadow: 0 0.075em 0 var(--ink);
+}
+.title p {
+  display: flex;
+  gap: 0.4em;
+  align-items: center;
+  justify-content: center;
+  font-size: min(3.9vw, 6.6dvh);
+  letter-spacing: 0.018em;
+  margin-top: 0.18em;
+  filter: drop-shadow(0 0.06em 0 #0074ba80);
+}
+.title p::before,
+.title p::after {
+  content: "";
+  background: url(/game/spark.png) center / contain no-repeat;
+  width: 0.51em;
+  height: 0.51em;
+}
+.sparkle {
+  position: absolute;
+  background: url(/game/spark.png) center / contain no-repeat;
+  width: 4%;
+  aspect-ratio: 1;
+  animation: twinkle 2.4s steps(3, end) infinite alternate;
+}
+.one {
+  left: -8%;
+  top: 30%;
+}
+.two {
+  left: -4%;
+  top: 17%;
+  width: 2.3%;
+  animation-delay: -1.2s;
+}
+.three {
+  right: -8%;
+  top: 39%;
+  animation-delay: -1.6s;
+}
+.four {
+  right: -4%;
+  top: 54%;
+  width: 2.4%;
+  animation-delay: -0.7s;
+}
+
+/* The camera follows the hero when the level is wider than the viewport. */
+.level {
+  --position: 50%;
+  --u: min(1cqw, 1.65dvh);
+  width: max(100%, min(126dvh, 193vw));
+  height: 100%;
+  --camera: clamp(
+    100vw -
+    100%,
+    50vw -
+    var(--focus-position, var(--position)),
+    0px
+  );
+  transform: translateX(var(--camera));
+  container-type: inline-size;
+  image-rendering: pixelated;
+}
+.level > *,
+.scenery > *,
+.sky::before,
+.terrain::after {
+  position: absolute;
+}
+.sky,
+.sky::before {
+  /* Scale the sky and water separately to keep the bridge clear of the signs. */
+  border-image: url(/game/bay.webp) 55% 0 17% fill / 48% 0 27%;
+}
+.sky {
+  position: absolute;
+  inset: 0 0 var(--ground);
+  image-rendering: pixelated;
+}
+.sky::before {
+  content: "";
+  inset: 0;
+  border-image-source: url(/game/dusk.webp);
+  transition: opacity 1.4s ease;
+  opacity: 0;
+}
+.sky[data-dusk="true"]::before {
+  opacity: 1;
+}
+.path {
+  inset: 0 0 var(--ground);
+  width: 100%;
+}
+.scenery {
+  inset: 0 0 var(--ground);
+  pointer-events: none;
+  transition: filter 1s;
+}
+.level[data-dusk="true"] .scenery {
+  filter: saturate(0.85) brightness(0.73) hue-rotate(-25deg);
+}
+.scenery > * {
+  background-size: contain;
+  background-repeat: no-repeat;
+  background-position: center bottom;
+  bottom: -1%;
+}
+.palm {
+  background-image: url(/game/palm.png);
+  height: calc(34 * var(--u));
+  aspect-ratio: 220 / 358;
+}
+.palm.west {
+  left: calc(-5 * var(--u));
+}
+.palm.east {
+  right: calc(-4.5 * var(--u));
+  height: calc(31 * var(--u));
+  transform: scaleX(-1);
+}
+.bush {
+  width: calc(13 * var(--u));
+  aspect-ratio: 2;
+  background-image: url(/game/bush.png);
+}
+.bush.west {
+  left: -3%;
+}
+.bush.east {
+  right: -2%;
+  transform: scaleX(-1);
+}
+.flowers {
+  width: calc(5 * var(--u));
+  aspect-ratio: 1.8;
+  background-image: url(/game/flowers.png);
+}
+.flowers.west {
+  left: 22%;
+}
+.flowers.east {
+  right: 24%;
+  transform: scaleX(-1);
+}
+.flowers.center {
+  left: 54%;
+  width: calc(3.5 * var(--u));
+}
+.bird {
+  background-image: url(/game/bird.png);
+  width: calc(var(--u) * 2.3);
+  aspect-ratio: 3.4;
+  animation: soar 7s ease-in-out infinite alternate;
+}
+.gull-1 {
+  left: 16%;
+  top: 36%;
+}
+.gull-2 {
+  left: 19%;
+  top: 40%;
+  scale: 0.7;
+  animation-delay: -2s;
+}
+.gull-3 {
+  right: 17%;
+  top: 31%;
+  scale: 0.87;
+  animation-delay: -3s;
+}
+.terrain {
+  --tile: clamp(2px, 0.4dvh, 5px);
+  inset: calc(100% - var(--ground) - 2 * var(--tile)) 0 0;
+  background:
+    url(/game/grass.png) center top / calc(var(--tile) * 300) auto repeat;
+  pointer-events: none;
+}
+.terrain::after {
+  content: "";
+  inset: 0;
+  background: linear-gradient(transparent 15%, #28183088 52%, #211333df);
+}
+
+/* Landmark targets and character */
+.about {
+  --sprite: url(/game/about.png);
+  --size: 15;
+  --ratio: 222 / 184;
+}
+.work {
+  --sprite: url(/game/work.png);
+  --size: 10.3;
+  --ratio: 171 / 150;
+}
+.projects {
+  --sprite: url(/game/projects.png);
+  --size: 9.2;
+  --ratio: 140 / 180;
+}
+.contact {
+  --sprite: url(/game/contact.png);
+  --size: 7.1;
+  --ratio: 114 / 150;
+}
+.landmark,
+.pickup,
+.hero,
+.shadow {
+  bottom: calc(var(--ground) - 0.5 * var(--u));
+  transform: translateX(-50%);
+}
+.landmark {
+  width: calc(var(--size) * var(--u));
+  display: grid;
+  justify-items: center;
+  align-items: end;
+}
+.building {
+  width: 100%;
+  aspect-ratio: var(--ratio);
+  background: var(--sprite) center bottom / contain no-repeat;
+  transition: filter 0.14s;
+}
+.sign {
+  position: absolute;
+  bottom: calc(100% + 0.85em);
+  display: flex;
+  gap: 0.3em;
+  align-items: center;
+  justify-content: center;
+  padding: 0.12em 0.54em 0.17em;
+  font-size: clamp(1.35rem, min(2.15cqw, 3.7dvh), 2.75rem);
+  line-height: 1;
+  color: var(--ink);
+  background: var(--paper);
+  border: var(--edge) solid var(--ink);
+  border-radius: 0.28em;
+  box-shadow: 0 0.09em var(--ink);
+  transition: transform 0.15s;
+}
+.sign::before,
+.sign::after,
+.pointer::after {
+  content: "";
+  position: absolute;
+  top: 100%;
+  left: 50%;
+  transform: translateX(-50%);
+  border: 0.39em solid transparent;
+  border-bottom: 0;
+  border-top-color: var(--ink);
+}
+.sign::before {
+  margin-top: 0.13em;
+  border-width: 0.5em;
+}
+.sign::after {
+  border-width: 0.32em;
+  border-top-color: var(--paper);
+}
+.landmark:hover,
+.landmark:focus-visible,
+.landmark[data-active="true"] {
+  --paper: var(--gold);
+}
+.landmark:is(:hover, :focus-visible, [data-active="true"]) .sign {
+  transform: translateY(-0.2em);
+}
+.landmark:hover .building {
+  filter: brightness(1.12);
+}
+.sign kbd {
+  font-size: 0.73em;
+  background: var(--ink);
+  color: white;
+  border-radius: 3px;
+  padding: 0.04em 0.25em;
+}
+.pickup {
+  bottom: calc(var(--ground) + var(--height) * var(--u));
+  width: max(2.8 * var(--u), 36px);
+  aspect-ratio: 1;
+  display: grid;
+  place-items: center;
+  translate: 0 50%;
+}
+.pickup .coin {
+  height: calc(2.3 * var(--u));
+  aspect-ratio: 11 / 13;
+  animation: float 1.15s steps(6) infinite alternate var(--delay);
+  filter: drop-shadow(0 2px #be61077a);
+}
+.pickup button {
+  position: absolute;
+  inset: 0;
+}
+.pickup:has(button:hover) .coin {
+  filter: drop-shadow(0 0 5px #fff9af);
+}
+.pickup[data-collected="true"] {
+  pointer-events: none;
+  animation: collect 0.36s ease-out both;
+}
+.shadow,
+.hero {
+  left: var(--position);
+}
+.shadow {
+  background: #19362c73;
+  width: calc(5.1 * var(--u));
+  height: calc(0.75 * var(--u));
+  border-radius: 50%;
+}
+.level:has(.landmark[data-active="true"]) .hero {
+  pointer-events: none;
+}
+.cat {
+  left: var(--cat-position, 44.7%);
+  bottom: calc(var(--ground) - 0.5 * var(--u));
+  width: max(5.6 * var(--u), 38px);
+  height: max(4.9 * var(--u), 40px);
+  translate: -50% calc(-1 * var(--cat-lift, 0) * var(--u));
+  display: flex;
+  justify-content: center;
+  align-items: flex-end;
+}
+.kitten {
+  width: 100%;
+  height: calc(4.45 * var(--u));
+  background: url(/game/cat.png) center bottom / contain no-repeat;
+  transform: scaleX(var(--cat-facing, 1));
+  transform-origin: bottom;
+  animation: idle-cat 1.4s steps(2) infinite alternate;
+}
+.cat:hover .kitten {
+  filter: brightness(1.1);
+}
+[data-following="true"] .kitten {
+  animation: trot 0.2s steps(1) infinite;
+}
+.kitten[data-happy="true"] {
+  animation: happy 1.3s steps(1);
+}
+.kitten[data-happy="true"]::after {
+  content: "";
+  position: absolute;
+  bottom: 100%;
+  left: 45%;
+  width: calc(2 * var(--u));
+  aspect-ratio: 13 / 12;
+  background: url(/game/heart.png) center / contain no-repeat;
+  animation: affection 1.3s ease-out forwards;
+}
+@keyframes idle-cat {
+  to {
+    transform: scale(var(--cat-facing, 1), 0.96);
+  }
+}
+@keyframes trot {
+  0%,
+  100% {
+    background-image: url(/game/cat-run.png);
+  }
+  50% {
+    background-image: url(/game/cat-stride.png);
+  }
+}
+@keyframes happy {
+  0%,
+  100% {
+    background-image: url(/game/cat-happy.png);
+  }
+}
+@keyframes affection {
+  0% {
+    scale: 0.4;
+  }
+  25%,
+  70% {
+    opacity: 1;
+    scale: 1;
+  }
+  100% {
+    translate: 0 -140%;
+    opacity: 0;
+  }
+}
+.hero {
+  height: calc(8.5 * var(--u));
+  width: calc(7 * var(--u));
+  translate: 0 calc(-1 * var(--lift, 0) * var(--u));
+  pointer-events: none;
+}
+.character {
+  display: block;
+  width: 100%;
+  height: 100%;
+  background: url(/game/stand.png) center bottom / auto 100% no-repeat;
+  transform: scaleX(var(--facing, 1));
+  transform-origin: bottom;
+  animation: idle 1.1s steps(2) infinite alternate;
+}
+[data-moving="true"] .character {
+  background-image: url(/game/run.png);
+  animation: run 0.22s steps(1) infinite;
+}
+[data-jumping="true"] .character {
+  background-image: url(/game/jump.png);
+  animation: none;
+}
+.pointer {
+  position: absolute;
+  left: 50%;
+  bottom: calc(100% + 0.7em);
+  translate: -50%;
+  font-size: clamp(1.3rem, 2.1cqw, 3.5dvh);
+  animation: float 0.88s steps(4) infinite alternate;
+  white-space: nowrap;
+}
+.pointer::after {
+  border-top-color: var(--gold);
+  border-width: 0.27em;
+  filter: drop-shadow(0 2px 0 var(--ink));
+}
+@keyframes idle {
+  to {
+    transform: scale(var(--facing, 1), 0.975);
+  }
+}
+@keyframes run {
+  50% {
+    background-image: url(/game/stride.png);
+  }
+}
+@keyframes twinkle {
+  0%,
+  25% {
+    scale: 0.55;
+  }
+  80%,
+  100% {
+    scale: 1;
+  }
+}
+@keyframes float {
+  to {
+    translate: 0 -0.38dvh;
+  }
+}
+@keyframes soar {
+  to {
+    translate: 2vw -1.3dvh;
+  }
+}
+@keyframes collect {
+  to {
+    opacity: 0;
+    translate: 0 -160%;
+    scale: 1.4;
+  }
+}
+
+/* Input hints double as touch controls. */
+.controls,
+.controls button,
+.move,
+.click-hint {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.controls {
+  position: absolute;
+  bottom: 0;
+  width: 100%;
+  height: calc(var(--ground) * 0.79);
+  font-size: clamp(1.25rem, min(3.3dvh, 3.25vw), 2.3rem);
+  white-space: nowrap;
+  gap: 1.35em;
+  pointer-events: none;
+}
+.controls button,
+.move,
+.click-hint {
+  gap: 0.38em;
+}
+.controls button {
+  pointer-events: auto;
+  touch-action: none;
+}
+.move button,
+.controls kbd {
+  background: var(--paper);
+  color: var(--ink);
+  border: 2px solid var(--ink);
+  border-radius: 0.22em;
+  height: var(--key);
+  min-width: var(--key);
+  box-shadow:
+    inset 0 -3px #cfc9ba,
+    0 2px var(--ink);
+  display: grid;
+  place-items: center;
+  font-size: 0.87em;
+  text-shadow: none;
+  -webkit-text-stroke: 0;
+  padding-bottom: 0.08em;
+}
+.controls .move {
+  gap: 0.14em;
+}
+.move span {
+  margin-left: 0.22em;
+}
+.controls svg {
+  width: 0.85em;
+}
+.move svg {
+  stroke-width: 3;
+}
+.jump kbd {
+  padding-inline: 0.43em;
+}
+.controls .jump svg {
+  display: none;
+}
+.move button:active,
+.controls button:active kbd {
+  background: var(--gold);
+  transform: translateY(2px);
+}
+.click-hint {
+  padding-left: 1.25em;
+  border-left: 2px solid #ffffff66;
+}
+.click-hint svg {
+  fill: white;
+  color: white;
+  stroke-width: 1.6;
+}
+.reward {
+  position: absolute;
+  z-index: 2;
+  top: 43%;
+  left: 50%;
+  translate: -50% -50%;
+  font-size: clamp(1.86rem, 4.5dvh, 3.75rem);
+  white-space: nowrap;
+  color: var(--gold);
+  animation: celebrate 3.5s ease-out both;
+  pointer-events: none;
+}
+@keyframes celebrate {
+  from {
+    scale: 0.7;
+    opacity: 0;
+  }
+  12%,
+  84% {
+    scale: 1;
+    opacity: 1;
+  }
+  to {
+    scale: 1.15;
+    opacity: 0;
+  }
+}
+
+@media (max-aspect-ratio: 5 / 4) {
+  .sky {
+    inset-inline: -9%;
+  }
+  .sky,
+  .sky::before {
+    border-image-width: 51% 0 26%;
+  }
+  .title {
+    width: 68vw;
+    top: 17dvh;
+  }
+  .title p {
+    font-size: 6vw;
+  }
+}
+@media (max-aspect-ratio: 3 / 4) {
+  .title {
+    width: 78vw;
+    top: 16dvh;
+  }
+  .title p {
+    font-size: 8vw;
+    margin-top: 0.37em;
+  }
+  .level {
+    --u: 1cqw;
+  }
+  .scenery .palm {
+    height: 44cqw;
+  }
+  .game {
+    --ground: 19dvh;
+  }
+  .sign {
+    font-size: clamp(1.1rem, 2.7cqw, 1.85rem);
+  }
+  .options {
+    font-size: 0.9em;
+  }
+  .hearts {
+    width: 2.56em;
+    height: 0.7em;
+    margin-right: 0.07em;
+  }
+  .score {
+    font-size: 0.91em;
+    gap: 0.25em;
+  }
+  .hud {
+    font-size: min(7vw, 3.6dvh);
+  }
+}
+@media (max-aspect-ratio: 3 / 5) {
+  .sky {
+    inset-inline: -16%;
+  }
+  .sky,
+  .sky::before {
+    border-image-width: 59% 0 24%;
+  }
+  .title {
+    width: 67vw;
+  }
+  .title h1 {
+    aspect-ratio: auto;
+    background: none;
+  }
+  .title h1::before,
+  .title h1::after {
+    display: block;
+    content: "";
+    background: url(/game/yan-lyra.png) left center / auto 100% no-repeat;
+    aspect-ratio: 96 / 42;
+    margin: auto;
+    width: 77.42%;
+  }
+  .title h1::after {
+    width: 100%;
+    aspect-ratio: 124 / 42;
+    background-position: right center;
+    margin-top: 1vw;
+  }
+  .title p {
+    white-space: nowrap;
+  }
+  .reward {
+    top: 50%;
+  }
+  .sparkle {
+    width: 7%;
+  }
+  .two,
+  .four {
+    width: 4%;
+  }
+  .one {
+    top: 16%;
+  }
+  .two {
+    top: 8%;
+  }
+  .three {
+    top: 14%;
+  }
+  .four {
+    top: 23%;
+  }
+}
+@media (max-width: 760px) {
+  .controls .click-hint {
+    display: none;
+  }
+  .controls {
+    gap: 0.8em;
+    font-size: min(4.8vw, 1.35rem);
+  }
+}
+@media (pointer: coarse) {
+  .game {
+    --key: clamp(2.4rem, 7.2dvh, 4.25rem);
+  }
+  .controls {
+    gap: 0.45em;
+    font-size: clamp(1.4rem, 4.5dvh, 2.8rem);
+    padding: 0 5vw;
+  }
+  .controls .move {
+    gap: 0.4em;
+    margin-right: auto;
+  }
+  .controls .move span,
+  .controls .click-hint,
+  .controls .jump kbd {
+    display: none;
+  }
+  .controls button span {
+    position: absolute;
+    clip-path: inset(50%);
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+  }
+  .controls .jump,
+  .controls .jump svg {
+    display: grid;
+    place-items: center;
+  }
+  .controls .jump,
+  .controls kbd,
+  .controls .move button {
+    height: var(--key);
+    width: var(--key);
+    background: var(--paper);
+    border: 3px solid var(--ink);
+    box-shadow:
+      inset 0 -4px #cfc9ba,
+      0 3px var(--ink);
+    color: var(--ink);
+    border-radius: 0.32em;
+    padding-bottom: 0.08em;
+  }
+  .controls .interact kbd {
+    background: var(--gold);
+    font-size: 1em;
+    box-shadow:
+      inset 0 -4px #eda332,
+      0 3px var(--ink);
+  }
+}
+@media (max-height: 540px) and (orientation: landscape) {
+  .game {
+    --ground: 20dvh;
+    --key: 9dvh;
+    --edge: 2px;
+  }
+  .title {
+    width: 72dvh;
+    top: 10dvh;
+  }
+  .title p {
+    font-size: 6.4dvh;
+  }
+  .hud {
+    top: 3.2dvh;
+    font-size: 5.3dvh;
+  }
+  .sign {
+    font-size: 4.6dvh;
+  }
+  .controls {
+    font-size: 5.5dvh;
+  }
+  .pointer {
+    font-size: 4.6dvh;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .game *,
+  .game ::before,
+  .game ::after {
+    transition: none;
+    animation: none;
+  }
+  .game .pickup[data-collected="true"] {
+    opacity: 0;
+  }
+  .game .kitten[data-happy="true"]::after {
+    animation: affection 1.3s steps(1) forwards;
+  }
+  .game .reward {
+    animation: celebrate 3s steps(1) both;
+  }
+}
