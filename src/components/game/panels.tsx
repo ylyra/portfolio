@@ -16,15 +16,15 @@ import {
 } from "lucide-react";
 import { type ReactNode, useEffectEvent, useLayoutEffect, useRef } from "react";
 import { MiniGame } from "./challenges";
+import type { DestinationId } from "./journey";
+import { type Extras, SideTrip, SideTrips } from "./side-trips";
 import type { Sound } from "./use-sound";
 import {
   type Challenge,
   challenges,
   coins,
-  type District,
   districts,
   isComplete,
-  type Panel,
   portfolio,
   sunsetCoins,
 } from "./world";
@@ -100,13 +100,17 @@ function Contact({ linkedin }: { linkedin: string }) {
   );
 }
 
-function About({ navigate }: { navigate: (id: Panel) => void }) {
+function About({ navigate }: { navigate: (id: DestinationId) => void }) {
   return (
     <div className="bio">
       <h3>Oi, I’m Yan Lyra!</h3>
       <p>
-        I’m a senior software engineer from Brazil. I build web apps with React,
-        Next.js, and TypeScript.
+        I was born in Cachoeiro de Itapemirim, Brazil. I’m a senior software
+        engineer building web apps with React, Next.js, and TypeScript.
+      </p>
+      <p>
+        Off the clock, I’m a Brazilian jiu-jitsu blue belt and a huge Doctor Who
+        fan.
       </p>
       <p>
         At Foozi, I work on the dashboard our team and clients use. I also build
@@ -123,19 +127,34 @@ function About({ navigate }: { navigate: (id: Panel) => void }) {
       >
         View experience <ChevronRight />
       </button>
+      <button
+        className="pixel-button"
+        onClick={() => navigate("hometown")}
+        type="button"
+      >
+        My hometown <ChevronRight />
+      </button>
     </div>
   );
 }
 
 type MenuProps = {
-  navigate: (id: Panel) => void;
+  navigate: (id: DestinationId) => void;
+  extras: Extras;
   unlocked: boolean;
   dusk: boolean;
   changeSky: () => void;
   restart: () => void;
 };
 
-function GameMenu({ navigate, unlocked, dusk, changeSky, restart }: MenuProps) {
+function GameMenu({
+  navigate,
+  unlocked,
+  dusk,
+  changeSky,
+  restart,
+  extras,
+}: MenuProps) {
   return (
     <>
       <nav className="shortcuts">
@@ -159,15 +178,30 @@ function GameMenu({ navigate, unlocked, dusk, changeSky, restart }: MenuProps) {
       </nav>
       <section className="instructions">
         <h3>How to play</h3>
-        <p>
-          Walk with the left and right arrow keys or A and D. Press Space or the
-          up arrow to jump. Press again in the air for a double jump. Press E
-          near a landmark or click it to open its section.
-        </p>
+        {extras.classic ? (
+          <p>
+            Walk with the left and right arrow keys or A and D. Press Space or
+            the up arrow to jump. Press again in the air for a double jump.
+            Press E near a landmark or click it to open its section.
+          </p>
+        ) : (
+          <p>
+            Move with WASD or the arrows. Press Space twice to double jump. Use
+            Enter near a landmark or click its sign. E switches to cat view.
+            Drag or use Q and R to look around. Cross the low passage at
+            Terceira Ponte to reach Cat island.
+          </p>
+        )}
+        {!extras.classic && (
+          <p>
+            C takes you to Cachoeiro and back. Avoid the crabs and the water.
+            Lose three hearts and you’ll retry from a checkpoint. Use the
+            directional pad on touchscreens.
+          </p>
+        )}
         <p>
           Press M for the map. Collect {sunsetCoins} coins for sunset and all{" "}
-          {coins.length} for fireworks. On touchscreens, use the on-screen
-          arrows or tap a destination to walk there.
+          {coins.length} for fireworks.
         </p>
       </section>
       <div className="menu-actions">
@@ -184,13 +218,20 @@ function GameMenu({ navigate, unlocked, dusk, changeSky, restart }: MenuProps) {
   );
 }
 
-const headings: Record<Panel, string> = {
+const headings: Record<DestinationId, string> = {
+  hometown: "My hometown",
+  music: "Music",
+  books: "Literature",
+  stone: "Landmarks",
+  dojo: "Blue belt dojo",
+  time: "Time observatory",
+  lost: "Try again",
   about: "About me",
   work: "Experience",
   projects: "Projects",
   contact: "Contact",
   menu: "Menu",
-  map: "Coastal map",
+  map: "World map",
   radio: "Radio studio",
   cafe: "Coffee shop",
   pier: "Fishing pier",
@@ -201,26 +242,32 @@ type QuestProps = {
   wins: Set<Challenge>;
   crowned: boolean;
   claim: () => void;
-  district: District;
   win: (id: Challenge) => void;
   play: (sound: Sound) => void;
   navigate: MenuProps["navigate"];
 };
 
-function CoastalMap({ district, wins, crowned, navigate }: QuestProps) {
+function CoastalMap({
+  wins,
+  crowned,
+  navigate,
+  extras,
+}: QuestProps & { extras: Extras }) {
   return (
     <section className="activity">
       <p>
-        Walk left toward Vitória or right toward Vila Velha. You can also open
-        any stop here.
+        Head left toward Vitória or right toward Vila Velha. Open any stop here.
+        {!extras.classic &&
+          " Switch to the cat at Terceira Ponte and walk forward through the low gates."}
       </p>
-      <nav className="itinerary">
+      <SideTrips extras={extras} navigate={navigate} />
+      <nav aria-label="Waterfront stops" className="itinerary">
         {districts.map((area) => {
           const id = area.stop?.id;
           const done = isComplete(area, wins, crowned);
           return (
             <button
-              aria-current={district === area ? "location" : false}
+              aria-current={extras.location === area.name ? "location" : false}
               key={area.name}
               onClick={() => navigate(id ?? "menu")}
               type="button"
@@ -229,7 +276,7 @@ function CoastalMap({ district, wins, crowned, navigate }: QuestProps) {
               <span>
                 <strong>
                   {area.name}
-                  {district === area && <small>Here</small>}
+                  {extras.location === area.name && <small>Here</small>}
                 </strong>
                 {area.task}
               </span>
@@ -288,7 +335,7 @@ function Treasure({ wins, crowned, claim, navigate }: QuestProps) {
 type DialogProps = MenuProps &
   QuestProps & {
     linkedin: string;
-    panel: Panel;
+    panel: DestinationId;
     children: ReactNode;
     close: () => void;
   };
@@ -327,9 +374,16 @@ export function PortfolioDialog({
       <div className="window">
         <header>
           {panel === "map" && <MapIcon className="map-icon" />}
-          {panel !== "menu" && panel !== "map" && (
-            <span className={`thumbnail ${panel}`} />
-          )}
+          {[
+            "about",
+            "work",
+            "projects",
+            "contact",
+            "radio",
+            "cafe",
+            "pier",
+            "chest",
+          ].includes(panel) && <span className={`thumbnail ${panel}`} />}
           <h2 id="dialog-title">{headings[panel]}</h2>
           <button
             aria-label="Close"
@@ -341,6 +395,12 @@ export function PortfolioDialog({
           </button>
         </header>
         <div className="panel-content">
+          <SideTrip
+            close={close}
+            extras={menu.extras}
+            navigate={menu.navigate}
+            panel={panel}
+          />
           {panel === "about" && <About navigate={menu.navigate} />}
           {panel === "work" && children}
           {panel === "projects" && <Projects />}

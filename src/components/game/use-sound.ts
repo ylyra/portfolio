@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 
 const effects = {
+  hurt: [330, 220, 165, 110],
   do: [523],
   mi: [659],
   sol: [784],

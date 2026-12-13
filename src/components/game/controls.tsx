@@ -20,6 +20,8 @@ export function Hud({
   menu,
   district,
   showMap,
+  location,
+  lives = 3,
 }: {
   score: number;
   sound: boolean;
@@ -27,16 +29,27 @@ export function Hud({
   menu: () => void;
   district: Game["district"];
   showMap: () => void;
+  location?: string;
+  lives?: number;
 }) {
+  const route = [
+    "Cachoeiro de Itapemirim",
+    ...districts.map((area) => area.name),
+    "Cat island",
+  ];
   return (
     <header className="hud">
       <button
-        aria-label={`${score} / ${coins.length} coins. How to play`}
+        aria-label={`${lives} lives. ${score} / ${coins.length} coins. How to play`}
         className="score"
         onClick={menu}
         type="button"
       >
-        <span aria-hidden="true" className="hearts" />
+        <span aria-hidden="true" className="health">
+          {[1, 2, 3].map((i) => (
+            <i data-lost={i > lives} key={i} />
+          ))}
+        </span>
         <span className="coin" />
         <span aria-live="polite">
           {score} / {coins.length}
@@ -44,7 +57,7 @@ export function Hud({
       </button>
       <button
         aria-keyshortcuts="M"
-        aria-label={`Open map. Currently in ${district.name}`}
+        aria-label={`Open map. Currently in ${location ?? district.name}`}
         className="route"
         onClick={showMap}
         title="Open map (M)"
@@ -52,11 +65,11 @@ export function Hud({
       >
         <span>
           <MapIcon />
-          {district.name}
+          {location ?? district.name}
         </span>
         <span aria-hidden="true" className="trail">
-          {districts.map((area) => (
-            <i data-here={district === area} key={area.name} />
+          {route.map((area) => (
+            <i data-here={location === area} key={area} />
           ))}
         </span>
       </button>

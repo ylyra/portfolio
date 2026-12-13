@@ -1,7 +1,10 @@
 "use client";
 
-import { type ReactNode, useState } from "react";
+import { type ReactNode, useRef, useState } from "react";
+import { Adventure, travelHome, tripOf } from "./adventure";
+import { maxLives, newRunner, recover } from "./coast";
 import { Controls, Hud } from "./controls";
+import type { DestinationId, Postcard } from "./journey";
 import { Level } from "./level";
 import { PortfolioDialog } from "./panels";
 import { useGame } from "./use-game";
@@ -12,11 +15,11 @@ import {
   coins,
   type District,
   isComplete,
-  type Panel,
   sunsetCoins,
 } from "./world";
 import "./game.css";
 import "./panels.css";
+import "./adventure.css";
 
 function Title({ district, done }: { district: District; done: boolean }) {
   return (
@@ -47,16 +50,28 @@ export function PortfolioGame({
   linkedin: string;
   children: ReactNode;
 }) {
-  const [panel, setPanel] = useState<Panel | null>(null);
+  const [panel, setPanel] = useState<DestinationId | null>(null);
+  const [classic, setClassic] = useState(false);
+  const runner = useRef(newRunner());
+  const [trip, update] = useState(() => tripOf(runner.current));
+  const [gi, setGi] = useState(false);
+  const [clock, setClock] = useState(false);
+  const [stamps, setStamps] = useState(() => new Set<Postcard>());
+  const [version, restart] = useState(0);
   const [collected, setCollected] = useState(() => new Set<Coin>());
   const [dusk, setDusk] = useState(false);
   const [wins, setWins] = useState(() => new Set<Challenge>());
   const [crowned, setCrowned] = useState(false);
   const sound = useSound();
-  const unlocked = collected.size >= sunsetCoins;
+  const unlocked = collected.size >= sunsetCoins || clock;
   const complete = collected.size === coins.length;
 
-  function navigate(next: Panel | null) {
+  function navigate(next: DestinationId | null) {
+    if (panel === "lost" && !next) {
+      runner.current.lives = maxLives;
+      recover(runner.current);
+      update(tripOf(runner.current));
+    }
     sound.play(next ? "open" : "close");
     setPanel(next);
   }
@@ -79,7 +94,7 @@ export function PortfolioGame({
 
   const showMap = () => navigate("map");
   const game = useGame({
-    paused: panel !== null,
+    paused: !classic || panel !== null,
     open: (place) => navigate(place.id),
     showMap,
     collect,
@@ -89,27 +104,54 @@ export function PortfolioGame({
   return (
     <main aria-label="Yan Lyra’s playable portfolio" className="game">
       <Hud
-        district={game.district}
+        district={classic ? game.district : trip.district}
+        lives={trip.lives}
+        location={classic ? game.district.name : trip.name}
         menu={() => navigate("menu")}
         score={collected.size}
         showMap={showMap}
         sound={sound.enabled}
         toggleSound={sound.toggle}
       />
-      <Title
-        district={game.district}
-        done={isComplete(game.district, wins, crowned)}
-      />
-      {!game.district.stop && (
-        <div aria-hidden="true" className="directions">
-          <span>Vitória</span>
-          <span>Vila Velha</span>
-        </div>
+      {classic ? (
+        <>
+          <Title
+            district={game.district}
+            done={isComplete(game.district, wins, crowned)}
+          />
+          {!game.district.stop && (
+            <div aria-hidden="true" className="directions">
+              <span>Vitória</span>
+              <span>Vila Velha</span>
+            </div>
+          )}
+          <Level
+            collected={collected}
+            crowned={crowned}
+            dusk={dusk}
+            game={game}
+          />
+          <Controls game={game} />
+        </>
+      ) : (
+        <Adventure
+          collect={collect}
+          collected={collected}
+          crowned={crowned}
+          dusk={dusk}
+          fallback={() => setClassic(true)}
+          gi={gi}
+          key={version}
+          open={navigate}
+          paused={panel !== null}
+          play={sound.play}
+          runner={runner}
+          trip={trip}
+          update={update}
+        />
       )}
-      <Level collected={collected} crowned={crowned} dusk={dusk} game={game} />
-      <Controls game={game} />
       <output>
-        {unlocked ? (
+        {collected.size >= sunsetCoins ? (
           <span className="reward" key={complete ? "all" : "sunset"}>
             {complete ? "All coins collected!" : "Sunset unlocked!"}
           </span>
@@ -135,8 +177,34 @@ export function PortfolioGame({
           }}
           close={() => navigate(null)}
           crowned={crowned}
-          district={game.district}
           dusk={dusk}
+          extras={{
+            location: classic ? game.district.name : trip.name,
+            classic,
+            gi,
+            clock,
+            stamps,
+            hometown: () => {
+              travelHome(runner.current);
+              update(tripOf(runner.current));
+              navigate(null);
+            },
+            equip: () => {
+              setGi(true);
+              setPanel(null);
+              sound.play("win");
+            },
+            shift: () => {
+              setClock(true);
+              setDusk(!dusk);
+              setPanel(null);
+              sound.play("win");
+            },
+            stamp: (id) => {
+              setStamps(new Set([...stamps, id]));
+              sound.play("coin");
+            },
+          }}
           key={panel}
           linkedin={linkedin}
           navigate={navigate}
@@ -144,6 +212,12 @@ export function PortfolioGame({
           play={sound.play}
           restart={() => {
             game.reset();
+            runner.current = newRunner();
+            update(tripOf(runner.current));
+            restart((v) => v + 1);
+            setGi(false);
+            setClock(false);
+            setStamps(new Set());
             setCollected(new Set());
             setWins(new Set());
             setCrowned(false);
