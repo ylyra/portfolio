@@ -51,17 +51,20 @@ const melodies = [
 
 function Studio({ round, pass, play }: RoundProps) {
   const song = melodies[round];
-  const [beat, setBeat] = useState<number | null>(null);
+  // Leave one silent beat between the player's last note and the next jingle.
+  const [beat, setBeat] = useState<number | null>(round === 0 ? null : -1);
   const [progress, setProgress] = useState(0);
   const [miss, setMiss] = useState(false);
-  const lit = beat === null ? undefined : song[beat];
-  const listening = lit !== undefined;
+  const lit = beat === null || beat < 0 ? undefined : song[beat];
+  const listening = beat !== null && beat < song.length;
   const soundNote = useEffectEvent((index: number) => play(notes[index]));
   useEffect(() => {
     if (beat === null || beat >= song.length) {
       return;
     }
-    soundNote(song[beat]);
+    if (beat >= 0) {
+      soundNote(song[beat]);
+    }
     const timer = window.setTimeout(() => setBeat(beat + 1), 630);
     return () => window.clearTimeout(timer);
   }, [beat, song]);
