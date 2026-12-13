@@ -8,6 +8,7 @@ import {
   InstancedMesh,
   Mesh,
   MeshBasicMaterial,
+  type Object3D,
   PerspectiveCamera,
   PlaneGeometry,
   Raycaster,
@@ -17,9 +18,9 @@ import {
   WebGLRenderer,
 } from "three";
 import { building } from "./buildings";
-import { crabZ, endX, patrols, type Runner } from "./coast";
-import { type DestinationId, stops, tokens } from "./journey";
-import { avatar, Blocks, crab, goldCoin, kitten, paw } from "./models";
+import { coinBob, crabZ, endX, patrols, type Runner } from "./coast";
+import { type DestinationId, stops, terrain } from "./journey";
+import { avatar, Blocks, crab, goldCoin, heart, kitten, paw } from "./models";
 import { coastModel } from "./scenery";
 import type { Coin } from "./world";
 
@@ -28,7 +29,7 @@ export type Appearance = {
   gi: boolean;
   crowned: boolean;
   collected: Set<Coin>;
-  happy: boolean;
+  petAge: number;
 };
 
 function shade(width: number, depth: number) {
@@ -129,12 +130,62 @@ function labelsFor(canvas: HTMLCanvasElement) {
   };
 }
 
+const heartLifetime = 1.24;
+const heartDelay = 0.21;
+const petDuration = heartLifetime + 2 * heartDelay;
+
+function petPose(r: Runner, age: number, reduce: boolean) {
+  const happy = !r.cat && age < petDuration;
+  const side = r.x < -endX ? 1 : -1;
+  const motion =
+    happy && !reduce ? Math.min(1, age * 4, (petDuration - age) * 3) : 0;
+  const reach = r.walking || r.speedY !== 0 ? 0 : motion;
+  const stroke = motion ? Math.sin(age * 13) * motion : 0;
+  return { happy, side, motion, reach, stroke };
+}
+
+type PetPose = ReturnType<typeof petPose>;
+
+function addHearts(scene: Scene) {
+  const hearts = [
+    { obj: heart(), drift: 0.26, size: 0.059 },
+    { obj: heart(), drift: -0.2, size: 0.039 },
+    { obj: heart(), drift: 0.24, size: 0.032 },
+  ];
+  for (const { obj } of hearts) {
+    scene.add(obj);
+  }
+  return (cat: Group, pose: PetPose, age: number, reduce: boolean) => {
+    for (const [i, { obj, drift, size }] of hearts.entries()) {
+      const t = reduce ? 0.35 : (age - i * heartDelay) / heartLifetime;
+      obj.visible = pose.happy && t > 0 && t < 1 && (!reduce || i === 0);
+      if (!obj.visible) {
+        continue;
+      }
+      obj.position.set(
+        cat.position.x + pose.side * (0.16 + drift * Math.sin(t * Math.PI)),
+        cat.position.y + 1.18 + t * 1.32,
+        cat.position.z + 0.45
+      );
+      obj.rotation.z = pose.side * drift * (0.5 - t);
+      obj.scale.setScalar(size * Math.min(1, t * 5, (1 - t) * 4));
+    }
+  };
+}
+
+function swingLimbs(limbs: Object3D[], swing: number) {
+  for (const [i, limb] of limbs.entries()) {
+    limb.rotation.x = (i === 1 || i === 2 ? 1 : -1) * swing;
+  }
+}
+
 function addCharacters(scene: Scene, camera: PerspectiveCamera) {
   const casual = avatar(false);
   const uniform = avatar(true);
   const player = new Group();
   player.add(casual.group, uniform.group);
   const cat = kitten();
+  const hearts = addHearts(scene);
   cat.group.name = "companion";
   cat.group.scale.setScalar(0.85);
   const shadow = shade(0.626, 0.381);
@@ -144,34 +195,49 @@ function addCharacters(scene: Scene, camera: PerspectiveCamera) {
   camera.add(...feet);
   return (r: Runner, style: Appearance, reduce: boolean) => {
     const stride = r.walking ? Math.sin(r.stride) : 0;
-    animateYan(stride, r, style);
-    animateCat(stride, r, style);
+    const pose = petPose(r, style.petAge, reduce);
+    animateYan(stride, r, style, pose);
+    animateCat(stride, r, style, pose);
+    hearts(cat.group, pose, style.petAge, reduce);
     animatePaws(stride, r, reduce);
   };
-  function animateYan(stride: number, r: Runner, style: Appearance) {
+  function animateYan(
+    stride: number,
+    r: Runner,
+    style: Appearance,
+    pose: PetPose
+  ) {
     const swing = r.height > 0 && r.speedY !== 0 ? 0.62 : stride * 0.55;
     player.visible = !r.cat;
     player.position.set(r.x, r.height + Math.abs(stride) * 0.055, r.z);
-    player.rotation.y = r.facing;
+    player.rotation.y = r.facing * (1 - pose.reach);
+    player.rotation.z = -pose.side * pose.reach * 0.12;
     uniform.group.visible = style.gi;
     casual.group.visible = !style.gi;
-    for (const [i, limb] of (style.gi ? uniform : casual).limbs.entries()) {
-      limb.rotation.x = (i === 1 || i === 2 ? 1 : -1) * swing;
-    }
+    const { limbs } = style.gi ? uniform : casual;
+    swingLimbs(limbs, swing);
+    const angle = pose.reach * (1.46 + pose.stroke * 0.18);
+    limbs[0].rotation.z = pose.side === -1 ? -angle : 0;
+    limbs[2].rotation.z = pose.side === 1 ? angle : 0;
     shadow.visible = !r.cat;
     shadow.position.set(r.x, 0.046, r.z);
   }
-  function animateCat(stride: number, r: Runner, style: Appearance) {
+  function animateCat(
+    stride: number,
+    r: Runner,
+    style: Appearance,
+    pose: PetPose
+  ) {
     cat.group.visible = !r.cat;
     cat.prize.visible = style.crowned;
-    const offset = r.x < -endX ? 1 : -1;
-    const joy = style.happy ? 0.26 * Math.abs(Math.sin(r.elapsed * 8)) : 0;
-    cat.group.position.set(r.x + offset * 1.215, r.height + joy, r.z + 0.022);
+    cat.eyes.open.visible = !pose.happy;
+    cat.eyes.closed.visible = pose.happy;
+    cat.group.position.set(r.x + pose.side * 1.215, r.height, r.z + 0.022);
     cat.group.rotation.y = r.walking ? r.facing : 0.4;
-    cat.curl.rotation.z = 0.3 * Math.sin(r.elapsed * 4);
-    for (const [i, leg] of cat.legs.entries()) {
-      leg.rotation.x = (i === 1 || i === 2 ? 1 : -1) * stride * 0.623;
-    }
+    cat.group.rotation.z = pose.side * (0.1 * pose.motion + 0.06 * pose.stroke);
+    cat.group.scale.y = 0.85 + 0.06 * pose.stroke;
+    cat.curl.rotation.z = 0.3 * Math.sin(r.elapsed * 4) + pose.stroke * 0.9;
+    swingLimbs(cat.legs, stride * 0.623);
     petShadow.visible = !r.cat;
     petShadow.position.set(cat.group.position.x, 0.041, cat.group.position.z);
   }
@@ -232,7 +298,7 @@ export function createScene(canvas: HTMLCanvasElement) {
     scene.add(obj, shadow);
     return { obj, shadow };
   });
-  const pickups = tokens.map(({ x, y, z }) => {
+  const pickups = terrain.tokens.map(({ x, y, z }) => {
     const coin = goldCoin();
     coin.position.set(x, y, z);
     scene.add(coin);
@@ -288,10 +354,10 @@ export function createScene(canvas: HTMLCanvasElement) {
       obj.rotation.z = Math.sin(t * 8 + i) * 0.07;
     }
     for (const [i, coin] of pickups.entries()) {
-      const token = tokens[i];
+      const token = terrain.tokens[i];
       coin.visible = !style.collected.has(token.coin);
       coin.rotation.y = t * 2.412 + token.x;
-      coin.position.y = token.y + 0.075 * Math.sin(t * 3 + i);
+      coin.position.y = token.y + coinBob * Math.sin(t * 3 + i);
     }
     labels(camera, r);
     renderer.render(scene, camera);

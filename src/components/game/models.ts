@@ -6,6 +6,7 @@ import {
   MeshLambertMaterial,
   Object3D,
 } from "three";
+import { coinRadius } from "./coast";
 
 // A static part of a model uses one instanced draw, even for hundreds of blocks.
 export type Triple = [number, number, number];
@@ -110,6 +111,25 @@ export function avatar(gi: boolean) {
   return { group, limbs };
 }
 
+function catEyes() {
+  const eyes = new Blocks();
+  const smile = new Blocks();
+  for (const side of [-1, 1]) {
+    eyes.box("#ffc332", [side * 0.164, 0.818, 0.572], [0.14, 0.13, 0.04]);
+    eyes.box(ink, [side * 0.16, 0.825, 0.601], [0.043, 0.11, 0.026]);
+    for (const tip of [-1, 1]) {
+      smile.box(
+        white,
+        [side * 0.164 + tip * 0.038, 0.819, 0.577],
+        [0.1, 0.044, 0.04],
+        [0, 0, -tip * 0.53]
+      );
+    }
+    smile.box("#ff8d92", [side * 0.223, 0.734, 0.575], [0.094, 0.046, 0.04]);
+  }
+  return { open: eyes.build(), closed: smile.build() };
+}
+
 export function kitten() {
   const group = new Group();
   const b = new Blocks();
@@ -130,8 +150,6 @@ export function kitten() {
       [0, 0, side * -0.12]
     );
     b.box("#d49290", [side * 0.207, 1.049, 0.43], [0.091, 0.112, 0.02]);
-    b.box("#ffc332", [side * 0.164, 0.818, 0.572], [0.14, 0.13, 0.04]);
-    b.box(ink, [side * 0.16, 0.825, 0.601], [0.043, 0.11, 0.026]);
     b.box(
       white,
       [side * 0.316, 0.636, 0.586],
@@ -150,7 +168,8 @@ export function kitten() {
     crown.box("#ffde2a", [x, 1.209, 0.32], [0.078, 0.12, 0.25]);
   }
   const prize = crown.build();
-  group.add(b.build(), curl, prize);
+  const eyes = catEyes();
+  group.add(b.build(), eyes.open, eyes.closed, curl, prize);
   const legs: InstancedMesh[] = [];
   for (const x of [-0.14, 0.14]) {
     for (const z of [-0.235, 0.235]) {
@@ -163,7 +182,33 @@ export function kitten() {
       legs.push(foot);
     }
   }
-  return { group, curl, legs, prize };
+  return { group, curl, legs, prize, eyes };
+}
+
+export function heart() {
+  const b = new Blocks();
+  const rows = [
+    ".##...##.",
+    "#ww#.#rr#",
+    "#wrr#rrr#",
+    "#rrrrrrr#",
+    ".#rrrrr#.",
+    "..#rrr#..",
+    "...#r#...",
+    "....#....",
+  ];
+  const colors = { "#": "#581836", w: white, r: "#ff305f" };
+  for (const [y, row] of rows.entries()) {
+    for (const [x, pixel] of [...row].entries()) {
+      if (pixel === "#" || pixel === "r" || pixel === "w") {
+        b.box(colors[pixel], [x - 4, 3.5 - y, 0], [1, 1, 1.4]);
+      }
+    }
+  }
+  const mesh = b.build();
+  mesh.castShadow = false;
+  mesh.receiveShadow = false;
+  return mesh;
 }
 
 export function paw() {
@@ -212,7 +257,7 @@ export function goldCoin() {
     b.box(
       "#f58d09",
       [0, 0, 0],
-      [0.195, 0.602, 0.125],
+      [0.195, coinRadius * 2, 0.125],
       [0, 0, (i * Math.PI) / 6]
     );
   }

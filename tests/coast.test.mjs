@@ -12,11 +12,73 @@ import {
   onIsland,
   pathZ,
   patrols,
+  placeCoin,
   recover,
   step,
 } from "../src/components/game/coast.ts";
+import { coins } from "../src/components/game/world.ts";
 
-const terrain = { blocks: [], ledges: [] };
+const terrain = { blocks: [], ledges: [], tokens: coins.map(placeCoin) };
+const idle = { forward: 0, right: 0, turn: 0 };
+
+test("Yan walks through both first coins at face height without jumping", () => {
+  for (const right of [-1, 1]) {
+    const r = newRunner();
+    const picked = new Set();
+    assert.equal(step(r, idle, 0, terrain).size, 0);
+    for (let frame = 0; frame < 6; frame++) {
+      for (const coin of step(r, { ...idle, right }, 0.1, terrain)) {
+        picked.add(coin);
+      }
+    }
+    assert.deepEqual([...picked], [{ x: 50 + 8 * right, y: 12 }]);
+  }
+});
+
+test("Yan can collect every coin, jumping for the upper platforms", () => {
+  for (const { coin, x, y } of terrain.tokens) {
+    const r = newRunner();
+    r.safeTime = 2;
+    r.x = x;
+    r.z += 0.9;
+    const grounded = step(r, idle, 0, terrain);
+    if (y > 2.8) {
+      assert.equal(grounded.size, 0);
+      leap(r);
+      assert.ok(step(r, idle, 0.12, terrain).has(coin));
+    } else {
+      assert.ok(grounded.has(coin));
+    }
+    r.z = pathZ + 2;
+    assert.equal(step(r, idle, 0, terrain).size, 0);
+  }
+});
+
+test("the cat still takes low coins on foot and can jump for higher ones", () => {
+  const r = newRunner();
+  changeForm(r);
+  r.safeTime = 2;
+  const [low, , high] = terrain.tokens;
+  r.x = low.x;
+  assert.ok(step(r, idle, 0, terrain).has(low.coin));
+  r.x = high.x;
+  assert.equal(step(r, idle, 0, terrain).size, 0);
+  leap(r);
+  assert.ok(step(r, idle, 0.14, terrain).has(high.coin));
+});
+
+test("a short contact during a slow frame counts even after jumping past", () => {
+  const r = newRunner();
+  const [low] = terrain.tokens;
+  r.x = low.x - 1;
+  r.height = 0.8;
+  r.safeTime = 2;
+  leap(r);
+  const touched = step(r, { ...idle, right: 1 }, 0.145, terrain);
+  assert.deepEqual([...touched], [low.coin]);
+  assert.equal(step(r, idle, 0, terrain).size, 0);
+});
+
 function walk(runner, frames, forward = 0, right = 0) {
   for (let frame = 0; frame < frames; frame++) {
     step(runner, { forward, right, turn: 0 }, 1 / 60, terrain);

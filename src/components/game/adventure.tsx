@@ -32,7 +32,6 @@ import {
   nearStop,
   stops,
   terrain,
-  tokens,
 } from "./journey";
 import type { Appearance, createScene } from "./scene";
 import type { Sound } from "./use-sound";
@@ -48,7 +47,7 @@ export function tripOf(r: Runner): Trip {
   return { ...areaOf(r), lives: r.lives, cat: r.cat };
 }
 
-type Props = Omit<Appearance, "happy"> & {
+type Props = Omit<Appearance, "petAge"> & {
   paused: boolean;
   trip: Trip;
   runner: RefObject<Runner>;
@@ -148,12 +147,12 @@ export function Adventure(props: Props) {
   const [near, setNear] = useState(nearStop(runner.current));
   const [ready, setReady] = useState(false);
   const [intro, setIntro] = useState(true);
-  const happyUntil = useRef(0);
+  const petStart = useRef(Number.NEGATIVE_INFINITY);
   const drag = useRef<number | null>(null);
   const picking = useRef<ReturnType<typeof createScene>["pick"] | null>(null);
   const origin = useRef({ x: 0, y: 0 });
   function pet() {
-    happyUntil.current = runner.current.elapsed + 0.96;
+    petStart.current = runner.current.elapsed;
     play("pet");
   }
   function select(x: number, y: number) {
@@ -194,6 +193,7 @@ export function Adventure(props: Props) {
       setIntro(false);
     }
     if (key === "KeyE" && changeForm(r)) {
+      petStart.current = Number.NEGATIVE_INFINITY;
       play("pet");
       setIntro(false);
     }
@@ -269,7 +269,7 @@ export function Adventure(props: Props) {
       const controls = taps.current.size
         ? new Set([...held.current, ...taps.current])
         : held.current;
-      step(r, input(controls), dt, terrain);
+      const touched = step(r, input(controls), dt, terrain);
       taps.current.clear();
       if (lives !== r.lives) {
         held.current.clear();
@@ -278,18 +278,12 @@ export function Adventure(props: Props) {
           open("lost");
         }
       }
-      const picked = tokens.filter(
-        ({ coin, x, y, z }) =>
-          !props.collected.has(coin) &&
-          Math.hypot(r.x - x, r.z - z) < 0.74 &&
-          r.height <= y + 0.28 &&
-          y <= r.height + (r.cat ? 0.93 : 1.51)
-      );
+      const picked = [...touched].filter((coin) => !props.collected.has(coin));
       if (picked.length) {
-        props.collect(picked.map((t) => t.coin));
+        props.collect(picked);
       }
       sync(r);
-      scene.draw(r, { ...props, happy: happyUntil.current > r.elapsed });
+      scene.draw(r, { ...props, petAge: r.elapsed - petStart.current });
     }
   );
   function sync(r: Runner) {

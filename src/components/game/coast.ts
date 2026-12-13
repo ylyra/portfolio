@@ -1,7 +1,11 @@
+import type { Coin } from "./world";
+
 // Metres, with negative Z pointing out from the promenade towards the bay.
 export const metres = 0.28;
 export const rise = 0.13;
 export const pathZ = 1.35;
+export const coinRadius = 0.301;
+export const coinBob = 0.075;
 export const endX = 250 * metres;
 export const bridgeHalfWidth = 1.55;
 export const islandHalfWidth = 10;
@@ -133,10 +137,33 @@ function blocked(runner: Runner, p: Point, blocks: Block[]) {
 }
 
 export type Input = { forward: number; right: number; turn: number };
+type Token = Point & { y: number; coin: Coin };
 export type Terrain = {
   blocks: Block[];
   ledges: { x: number; y: number; width: number }[];
+  tokens: Token[];
 };
+
+export function placeCoin(coin: Coin): Token {
+  return { coin, x: toMetres(coin.x), y: coin.y * rise, z: pathZ };
+}
+
+function touchesCoin(runner: Runner, token: Token) {
+  const dx = runner.x - token.x;
+  const dz = runner.z - token.z;
+  const y = token.y - runner.height;
+  if (runner.cat) {
+    return Math.hypot(dx, dz) < 0.74 && y >= -0.28 && y <= 0.93;
+  }
+  // Cover Yan from shoes to hair and the coin's full floating range.
+  const reach = coinRadius + coinBob;
+  return (
+    Math.abs(dx) <= 0.55 + coinRadius &&
+    Math.abs(dz) <= 1.05 &&
+    y >= -reach &&
+    y <= 2.2 + reach
+  );
+}
 
 function walk(runner: Runner, input: Input, dt: number, blocks: Block[]) {
   if (runner.cat) {
@@ -217,8 +244,9 @@ export function step(
   dt: number,
   terrain: Terrain
 ) {
+  const touched = new Set<Coin>();
   if (runner.lives === 0) {
-    return;
+    return touched;
   }
   // Bound each collision step even when the GPU is behind.
   const frames = Math.max(1, Math.ceil(dt * 30));
@@ -226,7 +254,14 @@ export function step(
   const lives = runner.lives;
   for (let frame = 0; frame < frames && lives === runner.lives; frame++) {
     integrate(runner, input, time, terrain);
+    for (const token of terrain.tokens) {
+      if (touchesCoin(runner, token)) {
+        touched.add(token.coin);
+      }
+    }
+    checkGround(runner);
   }
+  return touched;
 }
 
 function integrate(runner: Runner, input: Input, dt: number, terrain: Terrain) {
@@ -235,5 +270,4 @@ function integrate(runner: Runner, input: Input, dt: number, terrain: Terrain) {
   runner.messageTime = Math.max(0, runner.messageTime - dt);
   walk(runner, input, dt, terrain.blocks);
   gravity(runner, dt, terrain.ledges);
-  checkGround(runner);
 }

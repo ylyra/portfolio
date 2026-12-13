@@ -3,7 +3,7 @@ import {
   metres,
   onIsland,
   type Point,
-  pathZ,
+  placeCoin,
   type Runner,
   rise,
   toMetres,
@@ -103,18 +103,13 @@ export const stops: Stop[] = [
 ];
 export const terrain = {
   blocks: stops,
+  tokens: coins.map(placeCoin),
   ledges: platforms.map(({ x, y }) => ({
     x: toMetres(x),
     y: y * rise,
     width: platformWidth * metres,
   })),
 };
-export const tokens = coins.map((coin) => ({
-  coin,
-  x: toMetres(coin.x),
-  y: coin.y * rise,
-  z: pathZ,
-}));
 
 export function nearStop(runner: Runner) {
   return stops.find(
