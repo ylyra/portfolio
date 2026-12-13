@@ -1,6 +1,10 @@
 import { useEffect, useRef, useState } from "react";
 
 const effects = {
+  do: [523],
+  mi: [659],
+  sol: [784],
+  la: [880],
   coin: [988, 1319],
   jump: [330, 494, 659],
   pet: [659, 880, 988, 880],

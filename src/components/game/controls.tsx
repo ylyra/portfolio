@@ -2,13 +2,14 @@ import {
   ArrowLeft,
   ArrowRight,
   ArrowUp,
+  Map as MapIcon,
   Menu,
   MousePointer2,
   Volume2,
   VolumeX,
 } from "lucide-react";
 import type { useGame } from "./use-game";
-import { coins } from "./world";
+import { coins, districts } from "./world";
 
 type Game = ReturnType<typeof useGame>;
 
@@ -17,11 +18,15 @@ export function Hud({
   sound,
   toggleSound,
   menu,
+  district,
+  showMap,
 }: {
   score: number;
   sound: boolean;
   toggleSound: () => void;
   menu: () => void;
+  district: Game["district"];
+  showMap: () => void;
 }) {
   return (
     <header className="hud">
@@ -37,6 +42,24 @@ export function Hud({
           {score} / {coins.length}
         </span>
       </button>
+      <button
+        aria-keyshortcuts="M"
+        aria-label={`Open map. Currently in ${district.name}`}
+        className="route"
+        onClick={showMap}
+        title="Open map (M)"
+        type="button"
+      >
+        <span>
+          <MapIcon />
+          {district.name}
+        </span>
+        <span aria-hidden="true" className="trail">
+          {districts.map((area) => (
+            <i data-here={district === area} key={area.name} />
+          ))}
+        </span>
+      </button>
       <div className="options">
         <button
           aria-label="Sound"
@@ -48,8 +71,13 @@ export function Hud({
         >
           {sound ? <Volume2 /> : <VolumeX />}
         </button>
-        <button className="pixel-button" onClick={menu} type="button">
-          <Menu /> Menu
+        <button
+          aria-label="Menu"
+          className="pixel-button"
+          onClick={menu}
+          type="button"
+        >
+          <Menu /> <span>Menu</span>
         </button>
       </div>
     </header>

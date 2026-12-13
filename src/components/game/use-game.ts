@@ -5,11 +5,13 @@ import {
   type Coin,
   clampPosition,
   type Destination,
+  districtAt,
   followPlayer,
-  jumpDuration,
   nearestPlace,
   newPlayer,
   type Place,
+  playerHeight,
+  takeOff,
 } from "./world";
 
 const directions = new Map([
@@ -34,16 +36,24 @@ function reservedKey(event: KeyboardEvent) {
   );
 }
 
-export function useGame(
-  paused: boolean,
-  open: (place: Place) => void,
-  collect: (coins: Coin[]) => void,
-  play: (sound: Sound) => void
-) {
+export function useGame({
+  paused,
+  open,
+  showMap,
+  collect,
+  play,
+}: {
+  paused: boolean;
+  open: (place: Place) => void;
+  showMap: () => void;
+  collect: (coins: Coin[]) => void;
+  play: (sound: Sound) => void;
+}) {
   const world = useRef<HTMLDivElement>(null);
   const player = useRef(newPlayer());
   const moveStart = useRef(player.current.x);
   const [nearby, setNearby] = useState<Place>();
+  const [district, setDistrict] = useState(districtAt(player.current.x));
   const [hint, setHint] = useState(false);
   const [touch, setTouch] = useState(false);
   const wake = useRef(() => {
@@ -83,8 +93,7 @@ export function useGame(
   }
 
   function jump() {
-    if (!player.current.airborne) {
-      player.current.airborne = jumpDuration;
+    if (takeOff(player.current)) {
       play("jump");
       wake.current();
     }
@@ -101,6 +110,7 @@ export function useGame(
 
   function reset() {
     player.current = newPlayer();
+    setDistrict(districtAt(player.current.x));
     setNearby(undefined);
     setHint(false);
   }
@@ -120,6 +130,8 @@ export function useGame(
       jump();
     } else if (code === "KeyE") {
       interact();
+    } else if (code === "KeyM") {
+      showMap();
     } else {
       return;
     }
@@ -140,7 +152,9 @@ export function useGame(
     const hero = player.current;
     if (
       hero.target?.coin &&
-      Math.abs(hero.target.x - hero.x) <= takeoffDistance
+      Math.abs(hero.target.x - hero.x) <= takeoffDistance &&
+      hero.target.coin.y > hero.height + playerHeight &&
+      hero.velocity <= 0
     ) {
       jump();
     }
@@ -149,12 +163,17 @@ export function useGame(
     level.style.setProperty("--cat-position", `${hero.catX}%`);
     level.style.setProperty("--cat-facing", String(hero.catFacing));
     level.style.setProperty("--cat-lift", String(cat.height));
-    level.dataset.following = String(cat.walking || cat.height > 0);
+    level.dataset.following = String(cat.walking);
     level.style.setProperty("--position", `${hero.x}%`);
     level.style.setProperty("--lift", String(hero.height));
     level.style.setProperty("--facing", String(hero.facing));
     level.dataset.moving = String(walking);
-    level.dataset.jumping = String(hero.airborne > 0);
+    level.dataset.jumping = String(hero.velocity !== 0);
+    level.parentElement?.style.setProperty("--travel", String(hero.x - 50));
+    const area = districtAt(hero.x);
+    if (area !== district) {
+      setDistrict(area);
+    }
 
     const place = nearestPlace(hero.x);
     if (place !== nearby) {
@@ -167,7 +186,7 @@ export function useGame(
       open(visit);
     }
     return Boolean(
-      hero.airborne || hero.direction || hero.target || cat.walking
+      hero.velocity || hero.direction || hero.target || cat.walking
     );
   });
 
@@ -212,6 +231,7 @@ export function useGame(
 
   return {
     world,
+    district,
     touch,
     open,
     travel,

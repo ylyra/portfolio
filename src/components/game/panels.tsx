@@ -1,11 +1,13 @@
 import {
   ArrowUpRight,
+  Check,
   ChevronRight,
   Church,
   Coffee,
   Github,
   Headphones,
   Linkedin,
+  Map as MapIcon,
   Radio,
   RotateCcw,
   Sun,
@@ -13,7 +15,19 @@ import {
   X,
 } from "lucide-react";
 import { type ReactNode, useEffectEvent, useLayoutEffect, useRef } from "react";
-import { type Panel, places } from "./world";
+import { MiniGame } from "./challenges";
+import type { Sound } from "./use-sound";
+import {
+  type Challenge,
+  challenges,
+  coins,
+  type District,
+  districts,
+  isComplete,
+  type Panel,
+  portfolio,
+  sunsetCoins,
+} from "./world";
 
 const github = "https://github.com/ylyra";
 const projects = [
@@ -125,7 +139,7 @@ function GameMenu({ navigate, unlocked, dusk, changeSky, restart }: MenuProps) {
   return (
     <>
       <nav className="shortcuts">
-        {places.map((place) => (
+        {portfolio.map((place) => (
           <button
             key={place.id}
             onClick={() => navigate(place.id)}
@@ -135,16 +149,25 @@ function GameMenu({ navigate, unlocked, dusk, changeSky, restart }: MenuProps) {
             {place.label} <ChevronRight />
           </button>
         ))}
+        <button
+          className="menu-map"
+          onClick={() => navigate("map")}
+          type="button"
+        >
+          <MapIcon /> Map & challenges <ChevronRight />
+        </button>
       </nav>
       <section className="instructions">
         <h3>How to play</h3>
         <p>
-          Walk with the left and right arrow keys or A and D. Jump with Space or
-          the up arrow. Press E near a landmark or click it to open its section.
+          Walk with the left and right arrow keys or A and D. Press Space or the
+          up arrow to jump. Press again in the air for a double jump. Press E
+          near a landmark or click it to open its section.
         </p>
         <p>
-          Collect all six coins to unlock sunset. On touchscreens, use the
-          on-screen arrows or tap a destination to walk there.
+          Press M for the map. Collect {sunsetCoins} coins for sunset and all{" "}
+          {coins.length} for fireworks. On touchscreens, use the on-screen
+          arrows or tap a destination to walk there.
         </p>
       </section>
       <div className="menu-actions">
@@ -167,14 +190,108 @@ const headings: Record<Panel, string> = {
   projects: "Projects",
   contact: "Contact",
   menu: "Menu",
+  map: "Coastal map",
+  radio: "Radio studio",
+  cafe: "Coffee shop",
+  pier: "Fishing pier",
+  chest: "Beach treasure",
 };
 
-type DialogProps = MenuProps & {
-  linkedin: string;
-  panel: Panel;
-  children: ReactNode;
-  close: () => void;
+type QuestProps = {
+  wins: Set<Challenge>;
+  crowned: boolean;
+  claim: () => void;
+  district: District;
+  win: (id: Challenge) => void;
+  play: (sound: Sound) => void;
+  navigate: MenuProps["navigate"];
 };
+
+function CoastalMap({ district, wins, crowned, navigate }: QuestProps) {
+  return (
+    <section className="activity">
+      <p>
+        Walk left toward Vitória or right toward Vila Velha. You can also open
+        any stop here.
+      </p>
+      <nav className="itinerary">
+        {districts.map((area) => {
+          const id = area.stop?.id;
+          const done = isComplete(area, wins, crowned);
+          return (
+            <button
+              aria-current={district === area ? "location" : false}
+              key={area.name}
+              onClick={() => navigate(id ?? "menu")}
+              type="button"
+            >
+              <span className={`thumbnail ${id ?? "about"}`} />
+              <span>
+                <strong>
+                  {area.name}
+                  {district === area && <small>Here</small>}
+                </strong>
+                {area.task}
+              </span>
+              {done ? <Check aria-label="Complete" /> : <ChevronRight />}
+            </button>
+          );
+        })}
+      </nav>
+      <p>
+        {wins.size} / {challenges.length} challenges complete.{" "}
+        {crowned ? "Your cat wears the crown!" : null}
+        {!crowned &&
+          wins.size === challenges.length &&
+          "Open the chest at Praia da Costa!"}
+        {wins.size < challenges.length && "Win all three to open the chest."}
+      </p>
+    </section>
+  );
+}
+
+function Treasure({ wins, crowned, claim, navigate }: QuestProps) {
+  const ready = wins.size === challenges.length;
+  return (
+    <section className="activity">
+      <div className="prize">
+        <span className="kitten" />
+      </div>
+      <h3>{crowned ? "King of the coast!" : "A crown for your cat"}</h3>
+      {crowned ? (
+        <p>You found the treasure. Give your little companion a scratch!</p>
+      ) : null}
+      {!crowned && ready ? (
+        <button className="pixel-button" onClick={claim} type="button">
+          Open chest
+        </button>
+      ) : null}
+      {!ready && (
+        <>
+          <p>
+            The chest opens when you win all three challenges. You’ve completed{" "}
+            {wins.size} so far.
+          </p>
+          <button
+            className="pixel-button"
+            onClick={() => navigate("map")}
+            type="button"
+          >
+            Find challenges
+          </button>
+        </>
+      )}
+    </section>
+  );
+}
+
+type DialogProps = MenuProps &
+  QuestProps & {
+    linkedin: string;
+    panel: Panel;
+    children: ReactNode;
+    close: () => void;
+  };
 
 export function PortfolioDialog({
   linkedin,
@@ -209,7 +326,10 @@ export function PortfolioDialog({
     >
       <div className="window">
         <header>
-          {panel !== "menu" && <span className={`thumbnail ${panel}`} />}
+          {panel === "map" && <MapIcon className="map-icon" />}
+          {panel !== "menu" && panel !== "map" && (
+            <span className={`thumbnail ${panel}`} />
+          )}
           <h2 id="dialog-title">{headings[panel]}</h2>
           <button
             aria-label="Close"
@@ -226,6 +346,18 @@ export function PortfolioDialog({
           {panel === "projects" && <Projects />}
           {panel === "contact" && <Contact linkedin={linkedin} />}
           {panel === "menu" && <GameMenu {...menu} />}
+          {panel === "map" && <CoastalMap {...menu} />}
+          {panel === "chest" && <Treasure {...menu} />}
+          {(panel === "radio" || panel === "cafe" || panel === "pier") && (
+            <MiniGame
+              crowned={menu.crowned}
+              id={panel}
+              play={menu.play}
+              showMap={() => menu.navigate("map")}
+              win={menu.win}
+              wins={menu.wins}
+            />
+          )}
         </div>
       </div>
     </dialog>

@@ -1,6 +1,13 @@
 import { type CSSProperties, useState } from "react";
 import type { useGame } from "./use-game";
-import { type Coin, coins, type Place, places } from "./world";
+import {
+  type Coin,
+  coins,
+  type Place,
+  places,
+  platforms,
+  platformWidth,
+} from "./world";
 
 type Game = ReturnType<typeof useGame>;
 
@@ -45,6 +52,27 @@ function Scenery() {
       <div className="bird gull-1" />
       <div className="bird gull-2" />
       <div className="bird gull-3" />
+      {[-201, -108, -86, -9, 101, 157, 206, 285].map((x, i) => (
+        <div
+          className="palm"
+          key={x}
+          style={{
+            left: `${x}%`,
+            height: `calc(${20 + (i % 3) * 5} * var(--u))`,
+            transform: i % 2 === 1 ? "scaleX(-1)" : "none",
+          }}
+        />
+      ))}
+      {[
+        -199, -186, -136, -101, -79, -28, -8, 106, 149, 178, 201, 238, 280, 290,
+      ].map((x) => (
+        <div className="bush" key={x} style={{ left: `${x}%` }} />
+      ))}
+      {[
+        -185, -151, -121, -83, -53, -32, -13, 116, 132, 166, 194, 231, 264, 293,
+      ].map((x) => (
+        <div className="flowers" key={x} style={{ left: `${x}%` }} />
+      ))}
     </div>
   );
 }
@@ -86,19 +114,18 @@ export function Level({
   game,
   collected,
   dusk,
+  crowned,
 }: {
   game: Game;
   collected: Set<Coin>;
   dusk: boolean;
+  crowned: boolean;
 }) {
   return (
-    <>
-      <div
-        aria-label="The Terceira Ponte spans the bay between Vitória and Vila Velha, with the Convento da Penha on the hillside."
-        className="sky"
-        data-dusk={dusk}
-        role="img"
-      />
+    <div className="landscape" data-crowned={crowned} data-dusk={dusk}>
+      <div aria-hidden="true" className="sky" />
+      <div aria-hidden="true" className="sky harbor" />
+      <div aria-hidden="true" className="sky beach" />
       <div
         className="level"
         data-dusk={dusk}
@@ -124,6 +151,18 @@ export function Level({
         ) : null}
         <Scenery />
         <div className="terrain" />
+        {platforms.map(({ x, y }) => (
+          <span
+            aria-hidden="true"
+            className="ledge"
+            key={x}
+            style={{
+              left: `${x}%`,
+              width: `${platformWidth}%`,
+              bottom: `calc(var(--ground) + ${y} * var(--u))`,
+            }}
+          />
+        ))}
         {places.map((place) => (
           <Landmark
             active={game.nearby === place}
@@ -147,7 +186,7 @@ export function Level({
               {
                 left: `${coin.x}%`,
                 "--height": coin.y,
-                "--delay": `-${coin.x * 0.1}s`,
+                "--delay": `${-Math.abs(coin.x) * 0.1}s`,
               } as CSSProperties
             }
           >
@@ -176,6 +215,6 @@ export function Level({
           <span className="character" />
         </button>
       </div>
-    </>
+    </div>
   );
 }
