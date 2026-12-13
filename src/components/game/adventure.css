@@ -1,0 +1,420 @@
+.adventure,
+.adventure canvas,
+.adventure .landscape {
+  position: absolute;
+  inset: 0;
+  height: 100%;
+  width: 100%;
+}
+.adventure .sky {
+  bottom: auto;
+  height: var(--horizon, 55%);
+  border-image-width: 48% 0 29%;
+}
+.adventure .sky::before {
+  border-image-width: 48% 0 29%;
+}
+.adventure[data-inland="true"] .sky {
+  display: none;
+}
+.adventure[data-inland="true"] .landscape {
+  background: linear-gradient(#228fef, #95edff 38%, #478ea1 48%);
+}
+.adventure[data-inland="true"] .landscape[data-dusk="true"] {
+  background: linear-gradient(#33218f, #f26891 29%, #ffae60 43%, #518279 48%);
+}
+.adventure canvas {
+  touch-action: none;
+  image-rendering: pixelated;
+}
+.adventure[data-cat="true"] canvas {
+  cursor: grab;
+}
+.adventure[data-cat="true"] canvas:active {
+  cursor: grabbing;
+}
+.health {
+  display: flex;
+  gap: 0.14em;
+  margin-right: 0.26em;
+}
+.health i {
+  background: url(/game/heart.png) center / contain no-repeat;
+  width: 0.86em;
+  aspect-ratio: 1;
+  image-rendering: pixelated;
+}
+.health [data-lost="true"] {
+  filter: grayscale(1) brightness(0.48);
+}
+.intro {
+  position: absolute;
+  pointer-events: none;
+  top: 12.7dvh;
+  left: 50%;
+  translate: -50%;
+  width: min(37vw, 50dvh);
+  text-align: center;
+}
+.intro h1 {
+  width: 100%;
+  aspect-ratio: 230 / 42;
+  font-size: 0;
+  background: url(/game/yan-lyra.png) center / contain no-repeat;
+  image-rendering: pixelated;
+  filter: drop-shadow(0 0.42dvh #18367c80);
+}
+.intro p {
+  color: white;
+  paint-order: stroke fill;
+  -webkit-text-stroke: 0.12em var(--ink);
+  text-shadow: 0 0.07em var(--ink);
+  font-size: min(3.26vw, 4.44dvh);
+  margin-top: 0.18em;
+}
+.marker {
+  position: absolute;
+  translate: -50% -100%;
+  background: var(--paper);
+  color: var(--ink);
+  font-size: clamp(1.1rem, min(2.1vw, 3.4dvh), 2rem);
+  padding: 0.13em 0.51em 0.17em;
+  border: var(--edge) solid var(--ink);
+  border-radius: 0.23em;
+  white-space: nowrap;
+  box-shadow: 0 0.095em var(--ink);
+}
+.marker::after {
+  content: "";
+  position: absolute;
+  top: 100%;
+  left: 50%;
+  translate: -50%;
+  border: 0.401em solid transparent;
+  border-top-color: var(--ink);
+}
+.marker:hover,
+.marker[data-near="true"] {
+  background: var(--gold);
+}
+.actions,
+.actions button,
+.tips {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.actions {
+  position: absolute;
+  bottom: 3.5dvh;
+  left: 50%;
+  translate: -50%;
+  color: white;
+  font-size: clamp(1rem, min(2.35vw, 3.2dvh), 2rem);
+  gap: 0.98em;
+  white-space: nowrap;
+  background: var(--ink);
+  padding: 0.44em 0.9em;
+  border-radius: 0.55em;
+  box-shadow: 0 0.18em #13112b63;
+}
+.actions button {
+  gap: 0.29em;
+}
+.actions kbd {
+  padding: 0.07em 0.29em 0.16em;
+  background: var(--paper);
+  color: var(--ink);
+  border-radius: 0.22em;
+  box-shadow: inset 0 -0.12em #d1bfa5;
+  font-size: 0.94em;
+}
+.actions .swap kbd {
+  background: var(--gold);
+  box-shadow: inset 0 -0.12em #fc9e14;
+}
+.actions svg {
+  width: 0.84em;
+  height: 0.84em;
+}
+.actions button:hover {
+  color: var(--gold);
+}
+.actions .dpad,
+.actions button.leap svg,
+.activity .touch-travel {
+  display: none;
+}
+.tips {
+  position: absolute;
+  left: 50%;
+  bottom: 12.8dvh;
+  translate: -50%;
+  gap: 0.6rem;
+  pointer-events: none;
+  white-space: nowrap;
+  font-size: clamp(1.2rem, min(2.4vw, 3.25dvh), 2.15rem);
+}
+.tips output:not(:empty),
+.tips button {
+  display: block;
+  padding: 0.15em 0.5em 0.19em;
+  background: var(--ink);
+  border-radius: 0.32em;
+  color: white;
+}
+.tips button {
+  background: var(--gold);
+  color: var(--ink);
+  border: 2px solid var(--ink);
+  pointer-events: auto;
+}
+.damage {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  box-shadow: inset 0 0 15dvh #fa2031;
+  animation: damage 0.88s ease-out forwards;
+}
+@keyframes damage {
+  to {
+    opacity: 0;
+  }
+}
+.detours button > svg:first-child {
+  margin: 0 0.24em;
+  color: #274eb3;
+  width: 1.75rem;
+  height: 1.75rem;
+}
+.detours button > svg:last-child {
+  margin-left: auto;
+}
+.postcard {
+  width: 100%;
+  min-width: 0;
+  background: #245582 center / cover;
+  aspect-ratio: 3 / 1;
+  border: 4px solid white;
+  box-shadow:
+    0 0 0 2px var(--ink),
+    0 5px var(--ink);
+  margin: 0.28rem 0;
+}
+.mats,
+.dials {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.38em;
+  background: var(--ink);
+  padding: 0.68rem;
+  border-radius: 0.62rem;
+}
+.mats button,
+.dials button {
+  display: grid;
+  place-items: center;
+  font:
+    2.4rem / 1 var(--font-arcade),
+    monospace;
+  color: white;
+}
+.mats button {
+  height: 4rem;
+  background: #235dc8;
+  box-shadow: inset 0 -0.34rem #163e94;
+}
+.mats button:disabled {
+  background: #047b54;
+  box-shadow: none;
+}
+.dials {
+  padding: 1.4rem;
+  gap: 0.73rem;
+}
+.dials button {
+  border: 4px solid #fa92ff;
+  background: #292657;
+  border-radius: 50%;
+  aspect-ratio: 1;
+  position: relative;
+}
+.dials button[data-aligned="true"] {
+  border-color: #44f6d3;
+}
+.dials button::before {
+  content: "";
+  position: absolute;
+  top: 1%;
+  height: 12%;
+  width: 5%;
+  background: var(--gold);
+}
+.dials span {
+  position: absolute;
+  width: 6%;
+  height: 34%;
+  background: white;
+  bottom: 50%;
+  transform-origin: center bottom;
+}
+@media (max-width: 1000px) {
+  .travel-key {
+    display: none;
+  }
+}
+@media (max-width: 840px) {
+  .health {
+    flex-direction: column;
+    gap: 0;
+  }
+  .health i {
+    width: 0.58em;
+  }
+  .actions {
+    gap: 0.48em;
+  }
+  .pet-button {
+    display: none;
+  }
+  .intro {
+    width: min(68vw, 53dvh);
+    top: 14dvh;
+  }
+  .intro p {
+    font-size: min(6vw, 5.2dvh);
+  }
+  .tips {
+    flex-direction: column;
+    gap: 0.2em;
+  }
+}
+@media (max-width: 620px), (pointer: coarse) {
+  .actions button > span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+}
+@media (max-width: 620px) {
+  .score {
+    font-size: 0.85em;
+    gap: 0.17em;
+  }
+  .hud .route {
+    max-width: 36vw;
+    text-align: center;
+    white-space: normal;
+  }
+  .intro {
+    width: 77vw;
+  }
+  .actions .pet-button {
+    display: none;
+  }
+  .tips {
+    font-size: min(5vw, 1.36rem);
+  }
+}
+@media (pointer: coarse) {
+  .activity .touch-travel {
+    display: flex;
+  }
+  .actions {
+    background: none;
+    box-shadow: none;
+    justify-content: flex-end;
+    width: 100%;
+    bottom: 1.8dvh;
+    pointer-events: none;
+    font-size: clamp(1.27rem, 3.8dvh, 1.85rem);
+    gap: 0.32em;
+    padding: 0.25em;
+  }
+  .actions .keys,
+  .actions .pet-button,
+  .actions .swap kbd,
+  .actions button.leap kbd {
+    display: none;
+  }
+  .actions .dpad {
+    margin-right: auto;
+    display: grid;
+    gap: 0.16em;
+    grid-template-columns: repeat(3, 1fr);
+  }
+  .actions button,
+  .actions button.leap svg {
+    display: grid;
+    place-items: center;
+  }
+  .actions button {
+    width: clamp(2.42rem, 11.5vw, 3.46rem);
+    height: clamp(2.42rem, 11.5vw, 3.46rem);
+    padding: 0;
+    pointer-events: auto;
+    touch-action: none;
+    border: 2px solid var(--ink);
+    background: var(--paper);
+    border-radius: 0.38em;
+    color: var(--ink);
+    box-shadow:
+      inset 0 -4px #d0c2a8,
+      0 3px var(--ink);
+  }
+  .actions .swap,
+  .actions button:hover {
+    color: var(--ink);
+    background: var(--gold);
+  }
+  .actions button:active {
+    translate: 0 2px;
+    background: var(--gold);
+  }
+  .actions kbd {
+    font-size: 0.72em;
+    box-shadow: none;
+    padding: 0;
+  }
+  .dpad button:first-child {
+    grid-row: 2;
+  }
+  .dpad button:nth-child(2) {
+    grid-column: 2;
+  }
+  .dpad button:last-child {
+    grid-row: 2;
+    grid-column: 3;
+  }
+  .dpad button:nth-child(3) {
+    grid-row: 2;
+    grid-column: 2;
+  }
+  .tips {
+    bottom: max(16dvh, 7.5rem);
+  }
+}
+@media (pointer: coarse) and (orientation: landscape) {
+  .actions button {
+    width: 10dvh;
+    height: 10dvh;
+  }
+  .tips {
+    bottom: 5dvh;
+  }
+  .intro {
+    top: 13dvh;
+    width: 51dvh;
+  }
+  .intro p {
+    font-size: 4.6dvh;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .damage {
+    animation: none;
+    opacity: 0;
+  }
+}
